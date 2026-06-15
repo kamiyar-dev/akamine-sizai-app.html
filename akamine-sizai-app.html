@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>資材搬入出 記録</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --concrete: #eef0f2;
+        --paper: #ffffff;
+        --ink: #1b1f24;
+        --ink-soft: #5b636c;
+        --line: #d2d6db;
+        --in: #167a5b; /* 搬入 */
+        --in-bg: #e4f2ec;
+        --out: #e8590c; /* 搬出 */
+        --out-bg: #fceadd;
+        --hivis: #f2b705; /* アクセント */
+        --shadow:
+          0 1px 3px rgba(27, 31, 36, 0.1), 0 6px 18px rgba(27, 31, 36, 0.06);
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: "Noto Sans JP", system-ui, sans-serif;
+        background: var(--concrete);
+        color: var(--ink);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      .num {
+        font-family: "Barlow Condensed", "Noto Sans JP", sans-serif;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
+      }
+      .app {
+        max-width: 480px;
+        margin: 0 auto;
+        min-height: 100vh;
+        background: var(--concrete);
+        position: relative;
+        padding-bottom: 108px;
+      }
+
+      /* Header */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: var(--ink);
+        color: #fff;
+        padding: 14px 18px 12px;
+      }
+      .head-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .title {
+        font-family: "Barlow Condensed", sans-serif;
+        font-weight: 700;
+        font-size: 23px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        line-height: 1;
+      }
+      .title .jp {
+        font-family: "Noto Sans JP";
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.16em;
+        display: block;
+        margin-bottom: 3px;
+        color: var(--hivis);
+      }
+      .today {
+        font-size: 12px;
+        color: #aeb6bf;
+        text-align: right;
+      }
+      .today .d {
+        font-family: "Barlow Condensed";
+        font-size: 20px;
+        font-weight: 600;
+        color: #fff;
+        display: block;
+        line-height: 1;
+      }
+
+      /* Tabs */
+      .tabs {
+        display: flex;
+        background: var(--ink);
+        padding: 0 12px;
+        gap: 4px;
+      }
+      .tab {
+        flex: 1;
+        text-align: center;
+        padding: 11px 0 12px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #8b939c;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        letter-spacing: 0.06em;
+      }
+      .tab.active {
+        color: #fff;
+        border-bottom-color: var(--hivis);
+      }
+      .tab .c {
+        font-family: "Barlow Condensed";
+        font-size: 13px;
+        margin-left: 5px;
+        color: var(--hivis);
+      }
+
+      section {
+        padding: 16px 14px 4px;
+      }
+      .panel {
+        background: var(--paper);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+      .lbl {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--ink-soft);
+        text-transform: uppercase;
+        margin-bottom: 9px;
+      }
+
+      /* IN/OUT toggle */
+      .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .seg button {
+        border: 2px solid var(--line);
+        background: #fff;
+        border-radius: 11px;
+        padding: 15px 0 13px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        transition: all 0.12s ease;
+      }
+      .seg button .big {
+        font-family: "Barlow Condensed";
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--ink-soft);
+      }
+      .seg button .jpbig {
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .seg button[data-on="true"][data-k="in"] {
+        border-color: var(--in);
+        background: var(--in-bg);
+      }
+      .seg button[data-on="true"][data-k="in"] .jpbig,
+      .seg button[data-on="true"][data-k="in"] .big {
+        color: var(--in);
+      }
+      .seg button[data-on="true"][data-k="out"] {
+        border-color: var(--out);
+        background: var(--out-bg);
+      }
+      .seg button[data-on="true"][data-k="out"] .jpbig,
+      .seg button[data-on="true"][data-k="out"] .big {
+        color: var(--out);
+      }
+
+      /* fields */
+      .field {
+        margin-top: 13px;
+      }
+      .field:first-child {
+        margin-top: 0;
+      }
+      input[type="text"],
+      input[type="date"] {
+        width: 100%;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 13px;
+        font-size: 16px;
+        font-family: inherit;
+        color: var(--ink);
+        background: #fff;
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--hivis);
+        box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.22);
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .fixed-site {
+        width: 100%;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 13px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--ink);
+        background: var(--concrete);
+        line-height: 1.4;
+      }
+      .fixed-tag {
+        font-family: "Barlow Condensed";
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--in);
+        background: var(--in-bg);
+        border-radius: 5px;
+        padding: 1px 6px;
+        margin-left: 6px;
+        vertical-align: middle;
+      }
+
+      /* search */
+      .search {
+        position: relative;
+        margin-bottom: 10px;
+      }
+      .search input {
+        padding-left: 38px;
+      }
+      .search svg {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 17px;
+        height: 17px;
+        stroke: var(--ink-soft);
+      }
+
+      /* material rows */
+      .mat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      .mat:last-child {
+        border-bottom: none;
+      }
+      .mat-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .mat-name {
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.35;
+      }
+      .mat-sub {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 3px;
+        flex-wrap: wrap;
+      }
+      .mat-sub .spec {
+        font-size: 11.5px;
+        color: var(--ink);
+        background: var(--concrete);
+        border-radius: 5px;
+        padding: 1px 6px;
+        letter-spacing: 0.02em;
+      }
+      .mat-sub .plan {
+        font-size: 11.5px;
+        color: var(--ink-soft);
+      }
+      .mat-cat {
+        position: sticky;
+        top: 0;
+        background: var(--paper);
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--in);
+        padding: 9px 4px 6px;
+        border-bottom: 2px solid var(--in);
+        margin-top: 6px;
+        display: flex;
+        justify-content: space-between;
+        z-index: 1;
+      }
+      .mat-cat .num {
+        color: var(--ink-soft);
+        font-weight: 600;
+      }
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .stepper button {
+        width: 38px;
+        height: 40px;
+        border: none;
+        background: #fff;
+        font-size: 22px;
+        color: var(--ink);
+        cursor: pointer;
+        font-family: "Barlow Condensed";
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .stepper button:active {
+        background: var(--concrete);
+      }
+      .stepper .qty {
+        width: 42px;
+        text-align: center;
+        font-family: "Barlow Condensed";
+        font-size: 20px;
+        font-weight: 600;
+        border: none;
+        border-left: 1.5px solid var(--line);
+        border-right: 1.5px solid var(--line);
+        padding: 0;
+        background: #fff;
+        color: var(--ink);
+      }
+      .stepper .qty:focus {
+        box-shadow: none;
+      }
+      .mat[data-active="true"] {
+        background: rgba(242, 183, 5, 0.07);
+        border-radius: 8px;
+      }
+      .mat[data-active="true"] .stepper {
+        border-color: var(--hivis);
+      }
+
+      /* bottom bar */
+      .bottombar {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 480px;
+        background: var(--paper);
+        border-top: 1px solid var(--line);
+        padding: 11px 14px 16px;
+        z-index: 40;
+        box-shadow: 0 -4px 16px rgba(27, 31, 36, 0.07);
+      }
+      .sumline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 9px;
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
+      .sumline .pill {
+        font-weight: 700;
+      }
+      .sumline .pill.in {
+        color: var(--in);
+      }
+      .sumline .pill.out {
+        color: var(--out);
+      }
+      .sumline .cnt {
+        font-family: "Barlow Condensed";
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .submit {
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        padding: 16px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #fff;
+        background: var(--ink);
+        cursor: pointer;
+        letter-spacing: 0.06em;
+        font-family: inherit;
+        transition:
+          transform 0.08s,
+          background 0.15s;
+      }
+      .submit:active {
+        transform: scale(0.985);
+      }
+      .submit:disabled {
+        background: #aab1b8;
+        cursor: not-allowed;
+      }
+      .submit[data-k="in"]:not(:disabled) {
+        background: var(--in);
+      }
+      .submit[data-k="out"]:not(:disabled) {
+        background: var(--out);
+      }
+
+      /* history */
+      .hist-day {
+        margin-bottom: 18px;
+      }
+      .hist-date {
+        font-family: "Barlow Condensed";
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--ink);
+        padding: 0 4px 7px;
+        border-bottom: 2px solid var(--ink);
+        margin-bottom: 2px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .hist-date .wk {
+        color: var(--ink-soft);
+        font-weight: 500;
+      }
+      .hrec {
+        background: var(--paper);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        padding: 11px 13px;
+        margin-top: 10px;
+      }
+      .hrec-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .tag {
+        font-family: "Barlow Condensed";
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 3px 9px;
+        border-radius: 6px;
+      }
+      .tag.in {
+        background: var(--in-bg);
+        color: var(--in);
+      }
+      .tag.out {
+        background: var(--out-bg);
+        color: var(--out);
+      }
+      .hrec-meta {
+        font-size: 12px;
+        color: var(--ink-soft);
+        flex: 1;
+      }
+      .hrec-time {
+        font-family: "Barlow Condensed";
+        font-size: 13px;
+        color: var(--ink-soft);
+      }
+      .hrec-items {
+        font-size: 13.5px;
+      }
+      .hrec-items .it {
+        display: flex;
+        justify-content: space-between;
+        padding: 2px 0;
+      }
+      .hrec-items .it .q {
+        font-family: "Barlow Condensed";
+        font-weight: 600;
+      }
+      .empty {
+        text-align: center;
+        color: var(--ink-soft);
+        padding: 48px 20px;
+        font-size: 14px;
+      }
+      .empty svg {
+        width: 40px;
+        height: 40px;
+        stroke: var(--line);
+        margin-bottom: 10px;
+      }
+
+      /* dev payload */
+      .dev {
+        margin: 2px 4px 10px;
+      }
+      .dev summary {
+        font-size: 11.5px;
+        color: var(--ink-soft);
+        cursor: pointer;
+        letter-spacing: 0.04em;
+        font-weight: 700;
+      }
+      .dev pre {
+        background: var(--ink);
+        color: #d6f5e6;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 11px;
+        overflow-x: auto;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        line-height: 1.45;
+        margin-top: 8px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      /* toast */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 128px;
+        transform: translateX(-50%) translateY(16px);
+        max-width: 440px;
+        width: calc(100% - 36px);
+        background: var(--ink);
+        color: #fff;
+        border-radius: 12px;
+        padding: 13px 16px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+        z-index: 60;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      .toast .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--hivis);
+        flex: none;
+      }
+      .toast b {
+        font-family: "Barlow Condensed";
+        font-size: 15px;
+      }
+      .hide {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="head-row">
+          <div class="title">
+            <span class="jp">資材搬入出</span>MATERIAL LOG
+          </div>
+          <div class="today">
+            本日<span class="d num" id="todayDisp">--</span>
+          </div>
+        </div>
+      </header>
+      <div class="tabs">
+        <div class="tab active" data-tab="input">入力</div>
+        <div class="tab" data-tab="hist">
+          履歴<span class="c num" id="histCount">0</span>
+        </div>
+      </div>
+
+      <!-- INPUT -->
+      <section id="view-input">
+        <div class="panel">
+          <div class="lbl">区分</div>
+          <div class="seg">
+            <button data-k="in" data-on="true" onclick="setDir('in')">
+              <span class="big">IN</span><span class="jpbig">搬入</span>
+            </button>
+            <button data-k="out" data-on="false" onclick="setDir('out')">
+              <span class="big">OUT</span><span class="jpbig">搬出</span>
+            </button>
+          </div>
+          <div class="field row2">
+            <div>
+              <div class="lbl">日付</div>
+              <input type="date" id="dateInput" />
+            </div>
+            <div>
+              <div class="lbl">担当者</div>
+              <input
+                type="text"
+                id="staffInput"
+                placeholder="氏名"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+          <div class="field">
+            <div class="lbl">現場名 <span class="fixed-tag">固定</span></div>
+            <div class="fixed-site" id="siteFixed"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="lbl">資材を選んで数量入力</div>
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.2-3.2" />
+            </svg>
+            <input
+              type="text"
+              id="matSearch"
+              placeholder="資材名で絞り込み"
+              autocomplete="off"
+              oninput="renderMaterials()"
+            />
+          </div>
+          <div id="matList"></div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="view-hist" class="hide">
+        <div id="histList"></div>
+      </section>
+
+      <div class="bottombar" id="bottombar">
+        <div class="sumline">
+          <span
+            ><span class="pill in" id="sumDir">搬入</span>
+            <span id="sumKinds">0</span>品目</span
+          >
+          <span>合計 <span class="cnt" id="sumTotal">0</span></span>
+        </div>
+        <button
+          class="submit"
+          id="submitBtn"
+          data-k="in"
+          disabled
+          onclick="submitRecord()"
+        >
+          記録する
+        </button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">
+      <span class="dot"></span><span id="toastMsg"></span>
+    </div>
+
+    <script>
+      /* ---- 資材マスタ：赤嶺トンネル照明器具・取付金物 ----
+   cat=分類, spec=型番/図番, plan=予定数量, unit=単位 */
+      const MATERIALS = [
+        /* === LED照明器具（主要資材確認表より） === */
+        {
+          id: "No01",
+          cat: "照明器具",
+          name: "トンネル用LED照明（基本照明）",
+          spec: "KAE090BLS-J-D",
+          plan: 279,
+          unit: "台",
+        },
+        {
+          id: "No02",
+          cat: "照明器具",
+          name: "トンネル用LED照明（非常駐車帯）",
+          spec: "KAE090BLS-J",
+          plan: 8,
+          unit: "台",
+        },
+        {
+          id: "No03",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE350BS-J-D",
+          plan: 77,
+          unit: "台",
+        },
+        {
+          id: "No04",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE300BS-J-D",
+          plan: 114,
+          unit: "台",
+        },
+        {
+          id: "No05",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE250BS-J-D",
+          plan: 28,
+          unit: "台",
+        },
+        {
+          id: "No06",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE200BS-J-D",
+          plan: 9,
+          unit: "台",
+        },
+        {
+          id: "No07",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE150BS-J-D",
+          plan: 8,
+          unit: "台",
+        },
+        {
+          id: "No08",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE100BS-J-D",
+          plan: 2,
+          unit: "台",
+        },
+        {
+          id: "No09",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE070BS-J-D",
+          plan: 2,
+          unit: "台",
+        },
+        {
+          id: "No10",
+          cat: "照明器具",
+          name: "トンネル用LED照明（入口照明）",
+          spec: "KAE035BS-J-D",
+          plan: 1,
+          unit: "台",
+        },
+        {
+          id: "No11",
+          cat: "照明器具",
+          name: "トンネル用LED照明（出口照明L側）",
+          spec: "KAE300BS-J-D-L",
+          plan: 32,
+          unit: "台",
+        },
+        {
+          id: "No12",
+          cat: "照明器具",
+          name: "トンネル用LED照明（出口照明R側）",
+          spec: "KAE300BS-J-D-R",
+          plan: 32,
+          unit: "台",
+        },
+        {
+          id: "No13",
+          cat: "照明器具",
+          name: "トンネル用LED照明（横抗照明）",
+          spec: "KAE090BLS-J",
+          plan: 5,
+          unit: "台",
+        },
+
+        /* === 取付金具：上り（図番24J0198）SUS304 === */
+        {
+          id: "B01",
+          cat: "取付金具(上り)",
+          name: "AL側 基本照明取付金具（左右共通）",
+          spec: "24J0198-12",
+          plan: 146,
+          unit: "個",
+        },
+        {
+          id: "B02",
+          cat: "取付金具(上り)",
+          name: "AR側 基本照明取付金具-左",
+          spec: "24J0198-12",
+          plan: 73,
+          unit: "個",
+        },
+        {
+          id: "B03",
+          cat: "取付金具(上り)",
+          name: "AR側 基本照明取付金具-右",
+          spec: "24J0198-12",
+          plan: 73,
+          unit: "個",
+        },
+        {
+          id: "B04",
+          cat: "取付金具(上り)",
+          name: "AL側 入口照明取付金具-左",
+          spec: "24J0198-13",
+          plan: 56,
+          unit: "個",
+        },
+        {
+          id: "B05",
+          cat: "取付金具(上り)",
+          name: "AL側 入口照明取付金具-右",
+          spec: "24J0198-13",
+          plan: 56,
+          unit: "個",
+        },
+        {
+          id: "B06",
+          cat: "取付金具(上り)",
+          name: "AR側 入口照明取付金具-左",
+          spec: "24J0198-13",
+          plan: 55,
+          unit: "個",
+        },
+        {
+          id: "B07",
+          cat: "取付金具(上り)",
+          name: "AR側 入口照明取付金具-右",
+          spec: "24J0198-13",
+          plan: 55,
+          unit: "個",
+        },
+        {
+          id: "B08",
+          cat: "取付金具(上り)",
+          name: "AL側 管理車対面 基本照明取付金具（左右共通）",
+          spec: "24J0198-14",
+          plan: 4,
+          unit: "個",
+        },
+        {
+          id: "B09",
+          cat: "取付金具(上り)",
+          name: "AR側 管理車両停車帯照明取付金具-左",
+          spec: "24J0198-14",
+          plan: 4,
+          unit: "個",
+        },
+        {
+          id: "B10",
+          cat: "取付金具(上り)",
+          name: "AR側 管理車両停車帯照明取付金具-右",
+          spec: "24J0198-14",
+          plan: 4,
+          unit: "個",
+        },
+        {
+          id: "B11",
+          cat: "取付金具(上り)",
+          name: "横坑照明取付金具-左（上り）",
+          spec: "24J0198-15",
+          plan: 2,
+          unit: "個",
+        },
+        {
+          id: "B12",
+          cat: "取付金具(上り)",
+          name: "横坑照明取付金具-右（上り）",
+          spec: "24J0198-15",
+          plan: 2,
+          unit: "個",
+        },
+
+        /* === 取付金具：下り（図番24J0199）SUS304 === */
+        {
+          id: "B13",
+          cat: "取付金具(下り)",
+          name: "BL側 基本照明取付金具-左",
+          spec: "24J0199-15",
+          plan: 62,
+          unit: "個",
+        },
+        {
+          id: "B14",
+          cat: "取付金具(下り)",
+          name: "BL側 基本照明取付金具-右",
+          spec: "24J0199-15",
+          plan: 62,
+          unit: "個",
+        },
+        {
+          id: "B15",
+          cat: "取付金具(下り)",
+          name: "BR側 基本照明取付金具（左右共通）",
+          spec: "24J0199-15",
+          plan: 124,
+          unit: "個",
+        },
+        {
+          id: "B16",
+          cat: "取付金具(下り)",
+          name: "BL側 終点拡幅部 基本照明取付金具-左",
+          spec: "24J0199-16",
+          plan: 34,
+          unit: "個",
+        },
+        {
+          id: "B17",
+          cat: "取付金具(下り)",
+          name: "BL側 終点拡幅部 基本照明取付金具-右",
+          spec: "24J0199-16",
+          plan: 34,
+          unit: "個",
+        },
+        {
+          id: "B18",
+          cat: "取付金具(下り)",
+          name: "BR側 終点拡幅部 基本照明取付金具-左",
+          spec: "24J0199-16",
+          plan: 34,
+          unit: "個",
+        },
+        {
+          id: "B19",
+          cat: "取付金具(下り)",
+          name: "BR側 終点拡幅部 基本照明取付金具-右",
+          spec: "24J0199-16",
+          plan: 34,
+          unit: "個",
+        },
+        {
+          id: "B20",
+          cat: "取付金具(下り)",
+          name: "BL側 入口照明取付金具-左",
+          spec: "24J0199-17",
+          plan: 65,
+          unit: "個",
+        },
+        {
+          id: "B21",
+          cat: "取付金具(下り)",
+          name: "BL側 入口照明取付金具-右",
+          spec: "24J0199-17",
+          plan: 65,
+          unit: "個",
+        },
+        {
+          id: "B22",
+          cat: "取付金具(下り)",
+          name: "BR側 入口照明取付金具-左",
+          spec: "24J0199-17",
+          plan: 65,
+          unit: "個",
+        },
+        {
+          id: "B23",
+          cat: "取付金具(下り)",
+          name: "BR側 入口照明取付金具-右",
+          spec: "24J0199-17",
+          plan: 65,
+          unit: "個",
+        },
+        {
+          id: "B24",
+          cat: "取付金具(下り)",
+          name: "BL側 管理車両停車帯照明取付金具-左",
+          spec: "24J0199-18",
+          plan: 4,
+          unit: "個",
+        },
+        {
+          id: "B25",
+          cat: "取付金具(下り)",
+          name: "BL側 管理車両停車帯照明取付金具-右",
+          spec: "24J0199-18",
+          plan: 4,
+          unit: "個",
+        },
+        {
+          id: "B26",
+          cat: "取付金具(下り)",
+          name: "BR側 管理車対面 基本照明取付金具（左右共通）",
+          spec: "24J0199-18",
+          plan: 6,
+          unit: "個",
+        },
+        {
+          id: "B27",
+          cat: "取付金具(下り)",
+          name: "横坑照明取付金具-左（下り）",
+          spec: "24J0199-19",
+          plan: 3,
+          unit: "個",
+        },
+        {
+          id: "B28",
+          cat: "取付金具(下り)",
+          name: "横坑照明取付金具-右（下り）",
+          spec: "24J0199-19",
+          plan: 3,
+          unit: "個",
+        },
+
+        /* === 電気付帯資材（主要資材搬入・在庫確認表 那覇地区①） === */
+        {
+          id: "E01",
+          cat: "電気付帯資材",
+          name: "厚鋼電線管（G）",
+          spec: "呼び径22",
+          plan: 24,
+          unit: "ｍ",
+        },
+        {
+          id: "E02",
+          cat: "電気付帯資材",
+          name: "クランプベース",
+          spec: "S-CTK1SN",
+          plan: 25,
+          unit: "個",
+        },
+        {
+          id: "E03",
+          cat: "電気付帯資材",
+          name: "ケーブル支持架台（2条用）",
+          spec: "S-CTK2SNH",
+          plan: 3005,
+          unit: "個",
+        },
+        {
+          id: "E04",
+          cat: "電気付帯資材",
+          name: "ケーブル支持架台（4条用）",
+          spec: "S-CTK4SNH",
+          plan: 2675,
+          unit: "個",
+        },
+        {
+          id: "E05",
+          cat: "電気付帯資材",
+          name: "ウインググリップ Φ15～Φ20",
+          spec: "適合ケーブルΦ15～Φ20",
+          plan: 7744,
+          unit: "個",
+        },
+        {
+          id: "E06",
+          cat: "電気付帯資材",
+          name: "ウインググリップ Φ30～Φ35",
+          spec: "適合ケーブルΦ30～Φ35",
+          plan: 2421,
+          unit: "個",
+        },
+        {
+          id: "E07",
+          cat: "電気付帯資材",
+          name: "セーフティーアンカー",
+          spec: "SUS M8×85L",
+          plan: 8355,
+          unit: "本",
+        },
+        {
+          id: "E08",
+          cat: "電気付帯資材",
+          name: "メタルセーフアンカー",
+          spec: "SMS-1010UN-3D M10×100L",
+          plan: 2368,
+          unit: "本",
+        },
+        {
+          id: "E09",
+          cat: "電気付帯資材",
+          name: "落下防止用アンカー",
+          spec: "TWZS 1080Ⅱ",
+          plan: 1194,
+          unit: "本",
+        },
+        {
+          id: "E10",
+          cat: "電気付帯資材",
+          name: "落下防止ワイヤー φ4（7×19）",
+          spec: "B種 SUS304",
+          plan: 1184,
+          unit: "本",
+        },
+        {
+          id: "E11",
+          cat: "電気付帯資材",
+          name: "落下防止ワイヤー φ4（10×19）",
+          spec: "B種 SUS304",
+          plan: 10,
+          unit: "本",
+        },
+      ];
+      const CAT_ORDER = [
+        "照明器具",
+        "取付金具(上り)",
+        "取付金具(下り)",
+        "電気付帯資材",
+      ];
+
+      /* ★ Apps Script ウェブアプリのURL（/exec で終わる）をここに貼ると本番送信。空欄ならデモ動作 */
+      const FLOW_URL =
+        "https://script.google.com/macros/s/AKfycbwSYbXRXSN24rmPVCX-4ZtIxJpOhofDIq6i0JNtUkK9NBaIVT2Vk5oz2rZHXJmtBkvvkQ/exec";
+      /* ★ 任意の合言葉（SITE_CODE）。Apps Script側と同じ値にする */
+      const SITE_CODE = "";
+      /* ★ 現場名は固定 */
+      const SITE_NAME = "令和7年度小禄道路照明設備外設置工事";
+      const state = { dir: "in", qty: {}, history: [] };
+      const wd = ["日", "月", "火", "水", "木", "金", "土"];
+
+      function fmtDate(d) {
+        return `${d.getMonth() + 1}/${d.getDate()}`;
+      }
+      function isoToday() {
+        const d = new Date();
+        return d.toISOString().slice(0, 10);
+      }
+
+      function init() {
+        const d = new Date();
+        document.getElementById("todayDisp").textContent = fmtDate(d);
+        document.getElementById("dateInput").value = isoToday();
+        document.getElementById("siteFixed").textContent = SITE_NAME;
+        renderMaterials();
+        updateSummary();
+      }
+
+      function setDir(dir) {
+        state.dir = dir;
+        document
+          .querySelectorAll(".seg button")
+          .forEach((b) => (b.dataset.on = b.dataset.k === dir));
+        updateSummary();
+      }
+
+      function setQty(id, v) {
+        v = Math.max(0, Math.min(9999, v | 0));
+        if (v === 0) delete state.qty[id];
+        else state.qty[id] = v;
+        renderMaterials();
+        updateSummary();
+      }
+      function bump(id, delta) {
+        setQty(id, (state.qty[id] || 0) + delta);
+      }
+
+      function renderMaterials() {
+        const q = (document.getElementById("matSearch").value || "").trim();
+        const list = document.getElementById("matList");
+        const hit = (m) =>
+          !q ||
+          m.name.includes(q) ||
+          (m.spec || "").toLowerCase().includes(q.toLowerCase());
+        let html = "";
+        CAT_ORDER.forEach((cat) => {
+          const items = MATERIALS.filter((m) => m.cat === cat && hit(m));
+          if (items.length === 0) return;
+          html += `<div class="mat-cat">${cat}<span class="num">${items.length}</span></div>`;
+          html += items
+            .map((m) => {
+              const v = state.qty[m.id] || 0;
+              return `<div class="mat" data-active="${v > 0}">
+        <div class="mat-info">
+          <div class="mat-name">${m.name}</div>
+          <div class="mat-sub"><span class="spec num">${m.spec}</span><span class="plan num">予定 ${m.plan}${m.unit}</span></div>
+        </div>
+        <div class="stepper">
+          <button onclick="bump('${m.id}',-1)">−</button>
+          <input class="qty num" type="number" inputmode="numeric" value="${v}" onchange="setQty('${m.id}',this.value)">
+          <button onclick="bump('${m.id}',1)">＋</button>
+        </div></div>`;
+            })
+            .join("");
+        });
+        list.innerHTML =
+          html ||
+          '<div style="text-align:center;color:#5B636C;padding:22px;font-size:13px;">該当する資材がありません</div>';
+      }
+
+      function selected() {
+        return MATERIALS.filter((m) => state.qty[m.id] > 0).map((m) => ({
+          code: m.id,
+          name: m.name,
+          spec: m.spec,
+          unit: m.unit,
+          qty: state.qty[m.id],
+        }));
+      }
+
+      function updateSummary() {
+        const sel = selected();
+        const total = sel.reduce((s, x) => s + x.qty, 0);
+        document.getElementById("sumKinds").textContent = sel.length;
+        document.getElementById("sumTotal").textContent = total;
+        const dirEl = document.getElementById("sumDir");
+        dirEl.textContent = state.dir === "in" ? "搬入" : "搬出";
+        dirEl.className = "pill " + state.dir;
+        const btn = document.getElementById("submitBtn");
+        btn.dataset.k = state.dir;
+        btn.disabled = sel.length === 0;
+        btn.textContent =
+          sel.length === 0
+            ? "資材を選択してください"
+            : `${state.dir === "in" ? "搬入" : "搬出"}を記録する`;
+      }
+
+      function toast(msg) {
+        const t = document.getElementById("toast");
+        document.getElementById("toastMsg").innerHTML = msg;
+        t.classList.add("show");
+        clearTimeout(window._tt);
+        window._tt = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      function submitRecord() {
+        const sel = selected();
+        if (sel.length === 0) return;
+        const now = new Date();
+        /* ▼ Power Automate / Graph に送る想定のペイロード ▼ */
+        const payload = {
+          recordId: "R" + now.getTime(),
+          code: SITE_CODE, // 合言葉（関数側で照合）
+          direction: state.dir, // "in"=搬入 / "out"=搬出
+          date: document.getElementById("dateInput").value,
+          staff: document.getElementById("staffInput").value.trim(),
+          site: SITE_NAME,
+          submittedAt: now.toISOString(),
+          items: sel, // [{code,name,unit,qty}]
+        };
+        const total = sel.reduce((s, x) => s + x.qty, 0);
+        if (FLOW_URL) {
+          fetch(FLOW_URL, {
+            method: "POST",
+            mode: "no-cors", // Apps Script はno-corsで送信（CORS回避）
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload),
+          })
+            .then(() => recordLocal(payload, sel, total)) // 送信できたら記録
+            .catch(() =>
+              toast(
+                "<b>送信に失敗</b>&nbsp; 通信環境を確認して再送してください",
+              ),
+            );
+        } else {
+          recordLocal(payload, sel, total); // デモ：画面内のみ
+        }
+      }
+
+      function recordLocal(payload, sel, total) {
+        state.history.unshift(payload);
+        state.qty = {};
+        renderMaterials();
+        updateSummary();
+        renderHistory();
+        toast(
+          `<b>${payload.direction === "in" ? "搬入" : "搬出"}を記録</b>&nbsp; ${sel.length}品目・計${total}`,
+        );
+      }
+
+      function renderHistory() {
+        document.getElementById("histCount").textContent = state.history.length;
+        const wrap = document.getElementById("histList");
+        if (state.history.length === 0) {
+          wrap.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M4 5h16M4 12h16M4 19h10"/></svg><div>まだ記録がありません。<br>入力タブから搬入・搬出を記録すると<br>ここに履歴が並びます。</div></div>`;
+          return;
+        }
+        const groups = {};
+        state.history.forEach((r) => {
+          (groups[r.date] = groups[r.date] || []).push(r);
+        });
+        const dates = Object.keys(groups).sort().reverse();
+        wrap.innerHTML = dates
+          .map((date) => {
+            const d = new Date(date + "T00:00:00");
+            const recs = groups[date]
+              .map((r) => {
+                const t = new Date(r.submittedAt);
+                const time = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+                const items = r.items
+                  .map(
+                    (it) =>
+                      `<div class="it"><span>${it.name}</span><span class="q num">${it.qty} ${it.unit}</span></div>`,
+                  )
+                  .join("");
+                return `<div class="hrec">
+        <div class="hrec-top">
+          <span class="tag ${r.direction}">${r.direction === "in" ? "搬入" : "搬出"}</span>
+          <span class="hrec-meta">${r.site || "現場未入力"}${r.staff ? " ／ " + r.staff : ""}</span>
+          <span class="hrec-time num">${time}</span>
+        </div>
+        <div class="hrec-items">${items}</div></div>`;
+              })
+              .join("");
+            return `<div class="hist-day"><div class="hist-date num">${fmtDate(d)} <span class="wk">(${wd[d.getDay()]})</span></div>${recs}</div>`;
+          })
+          .join("");
+      }
+
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.onclick = () => {
+          document
+            .querySelectorAll(".tab")
+            .forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          const isInput = tab.dataset.tab === "input";
+          document
+            .getElementById("view-input")
+            .classList.toggle("hide", !isInput);
+          document
+            .getElementById("view-hist")
+            .classList.toggle("hide", isInput);
+          document.getElementById("bottombar").style.display = isInput
+            ? "block"
+            : "none";
+          if (!isInput) renderHistory();
+        };
+      });
+
+      init();
+    </script>
+  </body>
+</html>
